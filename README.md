@@ -29,7 +29,7 @@ Then install Python dependencies:
 
 Usage
 -----
-To load the GUI, simply type
+To launch the GUI, simply type
 
     python main.py
 

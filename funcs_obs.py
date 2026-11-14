@@ -1,12 +1,11 @@
 from astroplan import Observer, FixedTarget, AltitudeConstraint, AtNightConstraint, MoonSeparationConstraint
 from astroplan.plots import plot_altitude
-from astropy.time import Time
 from astroplan.utils import time_grid_from_range
+from astropy.time import Time
 from astropy.coordinates import SkyCoord, get_sun, get_moon, EarthLocation
 import astropy.units as u
 from datetime import timedelta
 import numpy as np
-import matplotlib.pyplot as plt
 import matplotlib.dates as mdates
 import matplotlib.cm as cm
 from matplotlib.axes import Axes
@@ -92,7 +91,7 @@ def constraint_array(constraints, observer, targets, times=None, time_range=None
 
     return np.array(obs_array, dtype=bool)
 
-def do_plot (ax,xlbl="",ylbl="",title="",ylbl_right="",linwidth=2,tickxfonsiz=15,tickyfonsiz=15,xlblfonsiz=20,ylblfonsiz=20,titlefonsiz=25,titlepad=20,right=False,top=False):
+def do_plot(ax,xlbl="",ylbl="",title="",ylbl_right="",linwidth=2,tickxfonsiz=15,tickyfonsiz=15,xlblfonsiz=20,ylblfonsiz=20,titlefonsiz=25,titlepad=20,right=False,top=False):
     # Lines
     [i.set_linewidth(linwidth) for i in ax.spines.values()]
     # Ticks
