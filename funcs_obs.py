@@ -42,12 +42,13 @@ def safe_time(t):
     return None if t.mask else t
 
 def coords_conv(ra_input, dec_input):
-    if ra_input.find(':') != -1:
+    if isinstance(ra_input, str) and str(ra_input).find(':') != -1:
         coord = SkyCoord(ra=ra_input, dec=dec_input, frame='icrs', unit=(u.hourangle, u.deg))
-    elif ra_input.find(':') == -1:
+        return coord, coord.ra.deg, coord.dec.deg
+    elif str(ra_input).find(':') == -1:
         coord = SkyCoord(ra=ra_input, dec=dec_input, frame='icrs', unit=(u.deg, u.deg))
-
-    return coord
+        ra_str, dec_str = coord.to_string('hmsdms', sep=':', precision=2).split()
+        return coord, ra_str, dec_str
 
 def get_evening_morning(telescope):
     now = Time.now()
@@ -109,7 +110,7 @@ def do_plot (ax,xlbl="",ylbl="",title="",ylbl_right="",linwidth=2,tickxfonsiz=15
 def plot_source(ax, ra_input,dec_input, observer, times, moon_altaz, target_name, color, constraints=None):
     
     # Prepare quantities for plot
-    target_coord = coords_conv(ra_input, dec_input)
+    target_coord,_,_ = coords_conv(ra_input, dec_input)
     target = FixedTarget(name=target_name, coord=target_coord)
 
     altaz = observer.altaz(times, target)

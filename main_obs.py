@@ -26,7 +26,47 @@ def apply_theme(app):
     pal.setColor(QPalette.ButtonText, QColor(45, 50, 65)) 
     app.setPalette(pal)
 
-class MainWindow(QMainWindow): #QWidget
+class PopupWindow(QDialog):
+    def __init__(self, parent=None):
+        super().__init__(parent)
+
+        self.setWindowTitle("Convert coordinates")
+        self.resize(200,50)
+
+        layout = QVBoxLayout()
+
+        # Initial parameters
+        layout.addWidget(QLabel("Insert coordinates (comma separated):"))
+        self.params_edit = QLineEdit()
+        layout.addWidget(self.params_edit)
+
+        # OK / Cancel buttons
+        btn_layout = QHBoxLayout()
+        ok_btn = QPushButton("OK")
+        cancel_btn = QPushButton("Cancel")
+        btn_layout.addWidget(ok_btn)
+        btn_layout.addWidget(cancel_btn)
+
+        layout.addLayout(btn_layout)
+        self.setLayout(layout)
+
+        # Connections
+        ok_btn.clicked.connect(self.accept)
+        cancel_btn.clicked.connect(self.reject)
+
+    def get_values(self):
+        input_params = self.params_edit.text()
+        try:
+            coord = [str(x.strip()) for x in input_params.split(",")]
+            if len(coord) != 2:
+                raise ValueError("Expected two coordinates")
+            print(coord)
+            _, newra, newdec = fo.coords_conv(coord[0], coord[1])
+            print(newra, newdec)
+            return newra, newdec
+        except ValueError:
+            return None, None
+class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
         central = QWidget()
@@ -34,8 +74,6 @@ class MainWindow(QMainWindow): #QWidget
         self.setWindowTitle("Observability")
         self.resize(1200, 600)
         self.setMinimumSize(900, 550)
-
-        #self.setStyleSheet("""QMainWindow, QWidget { background-color: white; } QLineEdit { background: black; }""")
 
         # Main layout
         layout = QVBoxLayout(central)
@@ -108,8 +146,8 @@ class MainWindow(QMainWindow): #QWidget
         grid.setVerticalSpacing(8)
         grid.setColumnMinimumWidth(2, 24)
         grid.setColumnMinimumWidth(5, 24)
-        self._add_in_grid(0, 0, "RA:", self.text_ra, grid);          self._add_in_grid(0, 3, "Site:", self.text_site, grid);    self._add_in_grid(0, 6, "Max airmass:", self.max_airmass, grid)
-        self._add_in_grid(1, 0, "Dec:", self.text_dec, grid);        self._add_in_grid(1, 3, "Date:", self.text_date, grid);    self._add_in_grid(1, 6, "Min moon distance:", self.min_md, grid)
+        self._add_in_grid(0, 0, "RA:", self.text_ra, grid);    self._add_in_grid(0, 3, "Site:", self.text_site, grid);    self._add_in_grid(0, 6, "Max airmass:", self.max_airmass, grid)
+        self._add_in_grid(1, 0, "Dec:", self.text_dec, grid);  self._add_in_grid(1, 3, "Date:", self.text_date, grid);    self._add_in_grid(1, 6, "Min moon distance:", self.min_md, grid)
         self._add_in_grid(2, 6, "Max lunar illumination:", self.max_li, grid)
         grid.setColumnStretch(9, 1)
         self.text_ra.setPlaceholderText("hh:mm:ss")
@@ -158,6 +196,11 @@ class MainWindow(QMainWindow): #QWidget
             a.triggered.connect(slot)
             m.addAction(a)
 
+        m2 = self.menuBar().addMenu("Extra")
+        a2 = QAction("Convert coordinates", self)
+        a2.triggered.connect(self.convert_coords)
+        m2.addAction(a2)
+
     def style_button(self, button, color, size=[210, 50],fontsize=14, border_px=2):
         button.setFixedSize(size[0], size[1])
         button.setFont(QFont("Verdana", fontsize)) #, QFont.Bold
@@ -185,6 +228,20 @@ class MainWindow(QMainWindow): #QWidget
             }
         """)
 
+    def convert_coords(self):
+        conv_dialog = PopupWindow(self)
+        if conv_dialog.exec_() != QDialog.Accepted:
+                return
+        newra, newdec = conv_dialog.get_values()
+        if newra is None:
+            QMessageBox.warning(self, "Error", "Invalid coordinates")
+            return
+        try:
+            QMessageBox.information(self, "Converted coordinates", f"RA: {float(newra):.2f}\nDec: {float(newdec):.2f}")
+        except:
+            QMessageBox.information(self, "Converted coordinates", f"RA: {newra}\nDec: {newdec}")
+
+
     def _add_in_grid(self, row, col, text, widget, grid):
         lbl = QLabel(text)
         grid.addWidget(lbl, row, col, alignment=Qt.AlignRight | Qt.AlignVCenter)
@@ -202,7 +259,7 @@ class MainWindow(QMainWindow): #QWidget
         path, _ = QFileDialog.getSaveFileName(self, "Save plot", "observability.png", "PNG (*.png);;PDF (*.pdf);;SVG (*.svg)")
         if not path:
             return
-        self.ax.figure.savefig(path, dpi=200, bbox_inches='tight')
+        self.ax.figure.savefig(path, dpi=300, bbox_inches='tight')
 
     def clear_imports(self):
         self.selected_file = None
