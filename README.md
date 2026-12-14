@@ -41,4 +41,4 @@ Target_name R.A. Dec (coordinates can here be provided also in degrees)
 Available observatories:
 
 --> Paranal (Chile), La Silla (Chile), Cerro Tololo (Chile), La Palma (Canary islands, Spain), Mt. Graham (AZ, US), 
-Asiago (Italy), Mauna Kea (HI, US), Cerro Pachon (Chile), San Pedro Martir (Mexico), MeerKAT (South Africa), Xinglong (China)
+Asiago (Italy), Mauna Kea (HI, US), Cerro Pachon (Chile), San Pedro Martir (Mexico), MeerKAT (South Africa), Xinglong (China).
