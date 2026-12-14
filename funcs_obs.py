@@ -10,7 +10,7 @@ import matplotlib.dates as mdates
 import matplotlib.cm as cm
 from matplotlib.axes import Axes
 
-observatories = {'La Silla': 'lasilla', 'Paranal': 'paranal', 'La Palma': 'lapalma', 'Mt. Graham': 'lbt', 'Mauna Kea': 'Gemini North', 'Cerro Pachon': 'Gemini South', 'Cerro Tololo':'lco'}
+observatories = {'La Silla': 'lasilla', 'Paranal': 'paranal', 'La Palma': 'lapalma', 'Mt. Graham': 'lbt', 'Mauna Kea': 'Gemini North', 'Cerro Pachon': 'Gemini South', 'Cerro Tololo':'lco', 'Xinglong':'Beijing XingLong Observatory', 'MeerKAT':'MeerKAT', 'Asiago':'Mt. Ekar 182 cm Telescope', 'San Pedro Martir':'Observatorio Astronomico Nacional, San Pedro Martir'}
 custom_sites = {'LBT': Observer(
             location=EarthLocation(
             lat=32.7013*u.deg,
@@ -24,7 +24,15 @@ custom_sites = {'LBT': Observer(
             lon=-155.4691*u.deg,
             height=4213*u.m),
             name='Gemini North',
-            timezone='US/Hawaii')}
+            timezone='US/Hawaii'),
+        'Xinglong': Observer(
+            location=EarthLocation(
+            lat=40.3958*u.deg,
+            lon=117.5775*u.deg,
+            height=900*u.m),
+            name='Xinglong',
+            timezone='Asia/Shanghai'),
+            }
 
 
 if not hasattr(Axes, "plot_date"):
@@ -101,13 +109,10 @@ def do_plot(ax,xlbl="",ylbl="",title="",ylbl_right="",linwidth=2,tickxfonsiz=15,
     for tickx,ticky in zip(ax.xaxis.get_major_ticks(),ax.yaxis.get_major_ticks()):
         tickx.label1.set_fontsize(tickxfonsiz) 
         ticky.label1.set_fontsize(tickyfonsiz)
-    # Labels
-    ax.set_xlabel(xlbl,fontsize=xlblfonsiz)
-    ax.set_ylabel(ylbl,fontsize=ylblfonsiz)
     ax.set_title(title,fontsize=titlefonsiz,pad=titlepad)
 
 def plot_source(ax, ra_input,dec_input, observer, times, moon_altaz, target_name, color, constraints=None):
-    
+
     # Prepare quantities for plot
     target_coord,_,_ = coords_conv(ra_input, dec_input)
     target = FixedTarget(name=target_name, coord=target_coord)
@@ -154,8 +159,8 @@ def plot_source(ax, ra_input,dec_input, observer, times, moon_altaz, target_name
 
 def plot_observability(ax, site, ra_input, dec_input, target_names=[], date='today', constraints=None):
     
-    if not site in ('La Silla', 'Paranal', 'La Palma', 'Mt. Graham', 'Mauna Kea', 'Cerro Pachon', 'Cerro Tololo'):
-        raise ValueError("Invalid site provided. Admitted values: 'LaSilla', 'Paranal', 'LaPalma', 'Mt. Graham', 'Cerro Tololo', 'Mauna Kea', 'Cerro Pachon'")
+    if not site in ('La Silla', 'Paranal', 'La Palma', 'Mt. Graham', 'Asiago', 'Mauna Kea', 'Cerro Pachon', 'Cerro Tololo', 'Xinglong', 'MeerKAT', 'San Pedro Martir'):
+        raise ValueError("Invalid site provided. Admitted values: 'LaSilla', 'Paranal', 'LaPalma', 'Mt. Graham', 'Asiago', 'Cerro Tololo', 'Mauna Kea', 'Cerro Pachon', 'Xinglong', 'MeerKAT', 'San Pedro Martir'")
 
     if site in custom_sites:
         observer = custom_sites[site]
@@ -164,21 +169,15 @@ def plot_observability(ax, site, ra_input, dec_input, target_names=[], date='tod
     
     colors = cm.tab10(np.linspace(0, 1, len(ra_input)))
 
-    evening, morning = get_evening_morning(observer)
-    date = evening.to_value('iso', subfmt='date')
-
     do_plot(ax,f'Time [UTC]','Altitude [deg]',f'Visibility on {date} (UTC) at {site}',titlefonsiz=22)
 
-    #start_time = Time(f'{date} 20:00:00')  # UTC noon
-    #end_time = start_time + 24 * u.hour
-    start_time = Time(date) - 12*u.hour
-    end_time = Time(date) + 12*u.hour
-    times = start_time + np.linspace(0, 24, 300) * u.hour
+    if date in (None, '', 'today'):
+        date = Time.now().to_value('iso', subfmt='date')
 
-    # Compute sun coordinates
-    sun_coords = get_sun(times)
-    sun_altaz = observer.altaz(times, sun_coords)
-    sun_alt = sun_altaz.alt
+    # Approximate local solar noon (UTC) of the chosen date at this site
+    lon_h = observer.location.lon.deg / 15.0
+    start_time = Time(date) + (12 - lon_h) * u.hour
+    times = start_time + np.linspace(0, 24, 300) * u.hour
 
     # Compute exact twilight times
     sunset = observer.sun_set_time(start_time, which='next')
@@ -191,7 +190,6 @@ def plot_observability(ax, site, ra_input, dec_input, target_names=[], date='tod
     moon_target = FixedTarget(name='Moon', coord=moon_coords)
     moon_altaz = observer.altaz(times, get_moon(times, observer.location))
 
-    airmass_vals = [airmass(alt) for alt in np.arange(10,100,10)]
     ax_right = ax.twinx()
     ax_right.set_zorder(0)
     ax.set_zorder(1)
@@ -213,7 +211,7 @@ def plot_observability(ax, site, ra_input, dec_input, target_names=[], date='tod
         tr = ax.get_xaxis_transform() 
         ax.plot([x], [1.0], marker='v', ms=11, color=color, mec='white', mew=1, transform=tr,clip_on=False, zorder=20)
         ax.plot([x], [0.01], marker='^', ms=11, color=color, mec='white', mew=1, transform=tr,clip_on=False, zorder=20)
-        ax.annotate(f"{time.ymdhms[3]}:{time.ymdhms[4]}", (time.datetime+timedelta(minutes=6),74), ha="center", 
+        ax.annotate(f"{time.ymdhms[3]:02d}:{time.ymdhms[4]:02d}", (time.datetime+timedelta(minutes=6),74), ha="center", 
 fontsize='medium', c=color, rotation=90)
         ax.annotate(label, (time.datetime+timedelta(minutes=6),1.02), va="bottom", xycoords=("data", "axes fraction"), 
 ha="center", fontsize='medium', c=color, rotation=0)
@@ -243,6 +241,10 @@ ha="center", fontsize='medium', c=color, rotation=0)
         moon_degs[target_name] = annotations
 
     plot_altitude(moon_target, observer, times, ax=ax, style_kwargs={'color':'blue','linewidth':1.5,'linestyle':'--','marker':''})
+
+    ax.set_xlabel('Time [UTC]', fontsize=20)
+    ax.set_ylabel('Altitude [deg]', fontsize=20)
+    ax_right.set_ylim(0, 90)
 
     handles, labels = ax.get_legend_handles_labels()
     by_label = dict(zip(labels, handles))

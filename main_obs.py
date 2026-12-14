@@ -88,7 +88,7 @@ class MainWindow(QMainWindow):
         self.text_date.setDisplayFormat("yyyy-MM-dd")
         self.text_date.setDate(QDate.currentDate())
         self.text_site = QComboBox()
-        self.text_site.addItems(["La Silla", "Paranal", "La Palma", "Mt. Graham", "Cerro Tololo", "Mauna Kea", "Cerro Pachon"])
+        self.text_site.addItems(["La Silla", "Paranal", "La Palma", "Mt. Graham", "Asiago", "Cerro Tololo", "Mauna Kea", "Cerro Pachon", "MeerKAT", "San Pedro Martir", "Xinglong"])
 
         # Constraints
         self.max_airmass = QDoubleSpinBox()
@@ -179,10 +179,9 @@ class MainWindow(QMainWindow):
         QWidget.setTabOrder(self.max_li, self.btn_plot)
         QWidget.setTabOrder(self.btn_plot, self.btn_clear)
 
-        self.setLayout(layout)
-
         # Variables
         self.selected_file = None
+        self.target_names = []
         self._build_menu_and_shortcuts()
 
     def _build_menu_and_shortcuts(self):
@@ -299,14 +298,15 @@ class MainWindow(QMainWindow):
 
     def generate_plot(self):
 
-        self.ax.clear()
+        self.figure.clf()
+        self.ax = self.figure.add_subplot(111)
 
         if hasattr(self, 'cid_pick'):
             self.figure.canvas.mpl_disconnect(self.cid_pick)
 
         if self.selected_file:
             try:
-                target_names, ra, dec = np.genfromtxt(self.selected_file,unpack=True, dtype=str)
+                self.target_names, ra, dec = np.genfromtxt(self.selected_file,unpack=True, dtype=str)
                 if len(ra) == 0 or len(dec) == 0 or len(ra) != len(dec):
                     QMessageBox.warning(self, "Invalid selection", f"Invalid RA, Dec provided!")
                     return
@@ -318,12 +318,12 @@ class MainWindow(QMainWindow):
             if self.text_ra.text().strip() != '' and self.text_dec.text().strip() != '':
                 ra = np.append(ra, self.text_ra.text().strip())
                 dec = np.append(dec, self.text_dec.text().strip())
-                target_names = np.append(target_names,'User target')
+                self.target_names = np.append(self.target_names,'User target')
 
         else:
             ra = [self.text_ra.text().strip()]
             dec = [self.text_dec.text().strip()]
-            target_names = ['']
+            self.target_names = ['Target']
             if ra==[''] or dec==['']:
                 QMessageBox.warning(self, "Invalid selection", f"Invalid RA, Dec provided!")
                 return
@@ -331,16 +331,13 @@ class MainWindow(QMainWindow):
         site = self.text_site.currentText()
         date_str = self.text_date.date().toString("yyyy-MM-dd")
 
-        if not date_str:
-            date_str = 'today'
-
         try:
             constraints = [AtNightConstraint.twilight_astronomical(), AltitudeConstraint(min=20*u.deg), 
                         MoonSeparationConstraint(min=float(self.min_md.value())*u.deg), 
                         AirmassConstraint(max=float(self.max_airmass.value()), min=1.0024, boolean_constraint=True),
                         MoonIlluminationConstraint(max=float(self.max_li.value()))]
 
-            self.moon_degs = fo.plot_observability(self.ax,site,ra,dec, date=date_str,target_names=target_names, constraints=constraints)
+            self.moon_degs = fo.plot_observability(self.ax,site,ra,dec, date=date_str,target_names=self.target_names, constraints=constraints)
             self.cid_pick = self.canvas.mpl_connect("pick_event", self.on_pick)
 
             legend = self.ax.get_legend()
