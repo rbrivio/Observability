@@ -1,0 +1,12 @@
+__pycache__/
+.DS_Store
+build/
+dist/
+*.ipynb
+*.spec
+*.zip
+*.fits
+*.fit
+*.fts
+*.fz
+*.fits.gz
