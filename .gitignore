@@ -10,3 +10,6 @@ dist/
 *.fts
 *.fz
 *.fits.gz
+test_multiple.txt
+old_logo.icns
+old_logo.png
