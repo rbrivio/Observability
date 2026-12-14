@@ -15,7 +15,7 @@ Installation
 ------------
 A virtual environment is strongly suggested. You can create it with all proper dependecies with:
 
-    conda env create -f environment.yml
+    conda env create -f config.yml
     conda activate observability
 
 Otherwise, you can create it with your preferred name (or edit the .yml file) with:
@@ -41,4 +41,4 @@ Target_name R.A. Dec (coordinates can here be provided also in degrees)
 Available observatories:
 
 --> Paranal (Chile), La Silla (Chile), Cerro Tololo (Chile), La Palma (Canary islands, Spain), Mt. Graham (AZ, US), 
-Mauna Kea (HI, US), Cerro Pachon (Chile)
+Asiago (Italy), Mauna Kea (HI, US), Cerro Pachon (Chile), San Pedro Martir (Mexico), MeerKAT (South Africa), Xinglong (China).
