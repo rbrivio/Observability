@@ -57,17 +57,6 @@ def coords_conv(ra_input, dec_input):
         ra_str, dec_str = coord.to_string('hmsdms', sep=':', precision=2).split()
         return coord, ra_str, dec_str
 
-def get_evening_morning(telescope):
-    now = Time.now()
-    morning = telescope.twilight_morning_astronomical(now).iso
-    evening = telescope.twilight_evening_astronomical(now, which = 'next').iso
-    if morning<now<evening:
-        morning = telescope.twilight_morning_astronomical(now, which = 'next').iso
-    else:
-        evening = telescope.twilight_evening_astronomical(now).iso
-
-    return Time(evening), Time(morning)
-
 def airmass(elev_deg):
     elev_deg = np.clip(elev_deg, 0.1, 90)
     return 1 / (np.sin(np.radians(elev_deg)) + 0.50572 * (elev_deg + 6.07995)**-1.6364)

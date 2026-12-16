@@ -1,0 +1,97 @@
+name: Build
+
+on:
+  push:
+    tags: ["v*"]          # es. git tag v0.1.0 && git push --tags
+  workflow_dispatch:       # avvio manuale dalla tab Actions
+
+permissions:
+  contents: write          # serve per pubblicare la release
+
+env:
+  APP_NAME: Observability  # <-- nome dell'app (senza spazi)
+  ENTRY: main_obs.py           # <-- file principale
+  ENV_FILE: config.yml     # <-- file dell'ambiente conda (name/channels/dependencies)
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            name: windows
+            sep: ";"
+          - os: macos-latest        # Apple Silicon (M1/M2/M3...)
+            name: macos-arm64
+            sep: ":"
+          - os: macos-15-intel      # Mac con processore Intel
+            name: macos-x64
+            sep: ":"
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash -el {0}         # serve per usare l'ambiente conda su tutti i sistemi
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Crea l'ambiente conda
+        uses: conda-incubator/setup-miniconda@v3
+        with:
+          miniforge-version: latest
+          environment-file: ${{ env.ENV_FILE }}
+          activate-environment: observability
+          auto-activate-base: false
+
+      - name: Installa PyInstaller
+        run: pip install pyinstaller
+
+      - name: Build con PyInstaller
+        run: |
+          # icona: prende il primo .ico (Windows) o .icns (macOS) trovato in assets/
+          if [ "$RUNNER_OS" = "Windows" ]; then ext=ico; else ext=icns; fi
+          icon=$(ls assets/*.$ext 2>/dev/null | head -n 1)
+          if [ -n "$icon" ]; then ICON_ARG="--icon $icon"; echo "Icona: $icon"; else ICON_ARG=""; echo "Nessuna icona .$ext in assets/"; fi
+
+          pyinstaller --noconfirm --windowed --name "$APP_NAME" $ICON_ARG \
+            --add-data "assets${{ matrix.sep }}assets" \
+            --collect-all astropy --collect-all astropy_iers_data \
+            --collect-all astroplan --collect-all pytz \
+            --exclude-module PySide6 --exclude-module PySide2 --exclude-module PyQt6 \
+            --exclude-module tkinter \
+            --exclude-module asdf --exclude-module asdf_astropy \
+            "$ENTRY"
+
+      - name: Firma ad-hoc (macOS)
+        if: runner.os == 'macOS'
+        run: codesign --force --deep --sign - "dist/$APP_NAME.app"
+
+      - name: Crea zip (macOS)
+        if: runner.os == 'macOS'
+        run: ditto -c -k --keepParent "dist/$APP_NAME.app" "$APP_NAME-${{ matrix.name }}.zip"
+
+      - name: Crea zip (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: Compress-Archive -Path "dist/$env:APP_NAME/*" -DestinationPath "$env:APP_NAME-${{ matrix.name }}.zip"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.APP_NAME }}-${{ matrix.name }}
+          path: ${{ env.APP_NAME }}-${{ matrix.name }}.zip
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: artifacts/*.zip
+
