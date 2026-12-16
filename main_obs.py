@@ -357,7 +357,7 @@ class MainWindow(QMainWindow):
 if __name__ == "__main__":
     app = QApplication(sys.argv)
     apply_theme(app)
-    app.setWindowIcon(QIcon("obs_logo.png"))
+    app.setWindowIcon(QIcon("assets/obs_logo.png"))
     win = MainWindow()
     win.show()
     sys.exit(app.exec_())
