@@ -146,7 +146,7 @@ def plot_source(ax, ra_input,dec_input, observer, times, moon_altaz, target_name
 
     return artists
 
-def plot_observability(ax, site, ra_input, dec_input, target_names=[], date='today', constraints=None):
+def plot_observability(ax, site, ra_input, dec_input, target_names=[], date='today', constraints=None, dark=False):
     
     if not site in ('La Silla', 'Paranal', 'La Palma', 'Mt. Graham', 'Asiago', 'Mauna Kea', 'Cerro Pachon', 'Cerro Tololo', 'Xinglong', 'MeerKAT', 'San Pedro Martir'):
         raise ValueError("Invalid site provided. Admitted values: 'LaSilla', 'Paranal', 'LaPalma', 'Mt. Graham', 'Asiago', 'Cerro Tololo', 'Mauna Kea', 'Cerro Pachon', 'Xinglong', 'MeerKAT', 'San Pedro Martir'")
@@ -216,12 +216,12 @@ ha="center", fontsize='medium', c=color, rotation=0)
         ax.axvspan(astro_start.datetime,astro_end.datetime,
             color='navy', alpha=0.1) #, label='Astronomical twilight')
         ax.annotate(f"{astro_start.ymdhms[3]:02d}:{astro_start.ymdhms[4]:02d}",(astro_start.datetime - timedelta(minutes=12), 75),
-                    ha="center", fontsize='medium', color='blue', rotation=90)
+                    ha="center", fontsize='medium', color='blue' if not dark else 'bisque', rotation=90)
         ax.annotate(f"{astro_end.ymdhms[3]:02d}:{astro_end.ymdhms[4]:02d}",(astro_end.datetime + timedelta(minutes=12), 75),
-                    ha="center", fontsize='medium', color='blue', rotation=90)
+                    ha="center", fontsize='medium', color='blue' if not dark else 'bisque', rotation=90)
     if civil_start and civil_end:
         ax.axvspan(civil_start.datetime,civil_end.datetime,
-            color='lightblue', alpha=0.3) #, label='Civil twilight')
+            color='lightblue' if not dark else 'whitesmoke', alpha=0.3) #, label='Civil twilight')
 
     # Plot altitude vs. time
     moon_degs = {}
@@ -237,7 +237,7 @@ ha="center", fontsize='medium', c=color, rotation=0)
 
     handles, labels = ax.get_legend_handles_labels()
     by_label = dict(zip(labels, handles))
-    ax.legend(by_label.values(), by_label.keys(), ncol=2, fontsize='medium', loc='lower right', framealpha=1, edgecolor='black')
+    ax.legend(by_label.values(), by_label.keys(), ncol=2, fontsize='medium', loc='lower right', framealpha=1, edgecolor='black' if not dark else 'white')
 
     ax.xaxis.set_major_locator(mdates.HourLocator(interval=2))
     ax.xaxis.set_minor_locator(mdates.HourLocator())

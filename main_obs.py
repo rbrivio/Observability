@@ -15,7 +15,7 @@ import funcs_obs as fo
 import warnings
 warnings.filterwarnings("ignore")
 
-def apply_theme(app):
+def apply_theme(app: QApplication):
     app.setStyle("Fusion")
     pal = QPalette()
     pal.setColor(QPalette.Window, Qt.white)
@@ -25,6 +25,48 @@ def apply_theme(app):
     pal.setColor(QPalette.Button, Qt.white)
     pal.setColor(QPalette.ButtonText, QColor(45, 50, 65)) 
     app.setPalette(pal)
+
+def apply_dark_theme(app: QApplication):
+    app.setStyle("Fusion")
+    pal = QPalette()
+    for role, c in {
+        QPalette.ColorRole.Window: "#1b1c21", QPalette.ColorRole.WindowText: "#e8e9ee",
+        QPalette.ColorRole.Base: "#1b1c21", QPalette.ColorRole.AlternateBase: "#202127",
+        QPalette.ColorRole.Text: "#e8e9ee", QPalette.ColorRole.Button: "#2f313b",
+        QPalette.ColorRole.ButtonText: "#e8e9ee", QPalette.ColorRole.Highlight: "#4f8cff",
+        QPalette.ColorRole.HighlightedText: "#ffffff", QPalette.ColorRole.ToolTipBase: "#23242b",
+        QPalette.ColorRole.ToolTipText: "#e8e9ee",
+    }.items():
+        pal.setColor(role, QColor(c))
+    app.setPalette(pal)
+
+
+def apply_mpl_light_theme():
+    plt.rcParams.update({
+        "figure.facecolor": "white",
+        "axes.facecolor": "white",
+        "axes.edgecolor": "#333333",
+        "axes.labelcolor": "#222222",
+        "text.color": "#222222",
+        "xtick.color": "#333333",
+        "ytick.color": "#333333",
+        "grid.color": "#cccccc",
+        "savefig.facecolor": "white",
+    })
+
+
+def apply_mpl_dark_theme():
+    plt.rcParams.update({
+        "figure.facecolor": "#1b1c21",
+        "axes.facecolor": "#1b1c21",
+        "axes.edgecolor": "#e8e9ee",
+        "axes.labelcolor": "#e8e9ee",
+        "text.color": "#e8e9ee",
+        "xtick.color": "#e8e9ee",
+        "ytick.color": "#e8e9ee",
+        "grid.color": "#444650",
+        "savefig.facecolor": "#1b1c21",
+    })
 
 class PopupWindow(QDialog):
     def __init__(self, parent=None):
@@ -183,6 +225,7 @@ class MainWindow(QMainWindow):
         self.selected_file = None
         self.target_names = []
         self._build_menu_and_shortcuts()
+        self.dark_mode = False
 
     def _build_menu_and_shortcuts(self):
         m = self.menuBar().addMenu("File")
@@ -199,6 +242,50 @@ class MainWindow(QMainWindow):
         a2 = QAction("Convert coordinates", self)
         a2.triggered.connect(self.convert_coords)
         m2.addAction(a2)
+
+        m3 = self.menuBar().addMenu("Settings")
+        self.theme_action = QAction("Dark theme", self)
+        self.theme_action.setCheckable(True)
+        self.theme_action.setChecked(False)
+        self.theme_action.triggered.connect(self.toggle_theme)
+        m3.addAction(self.theme_action)
+
+    def toggle_theme(self):
+        app = QApplication.instance()
+        
+        self.dark_mode = not self.dark_mode
+        if self.dark_mode:
+            apply_dark_theme(app)
+            apply_mpl_dark_theme()
+            self.theme_action.setText("Light theme")
+        else:
+            apply_theme(app)
+            apply_mpl_light_theme()
+            self.theme_action.setText("Dark theme")
+        #self.theme_action.setChecked(self.dark_mode)
+
+        for canvas in self.findChildren(FigureCanvas):
+            fig = canvas.figure
+
+            fig.set_facecolor(plt.rcParams["figure.facecolor"])
+
+            for ax in fig.axes:
+                ax.set_facecolor(plt.rcParams["axes.facecolor"])
+
+                ax.tick_params(colors=plt.rcParams["xtick.color"])
+                ax.xaxis.label.set_color(plt.rcParams["axes.labelcolor"])
+                ax.yaxis.label.set_color(plt.rcParams["axes.labelcolor"])
+                ax.title.set_color(plt.rcParams["text.color"])
+
+                for spine in ax.spines.values():
+                    spine.set_color(plt.rcParams["axes.edgecolor"])
+
+                ax.grid(
+                    visible=True,
+                    color=plt.rcParams["grid.color"]
+                )
+
+            canvas.draw_idle()
 
     def style_button(self, button, color, size=[210, 50],fontsize=14, border_px=2):
         button.setFixedSize(size[0], size[1])
@@ -337,7 +424,7 @@ class MainWindow(QMainWindow):
                         AirmassConstraint(max=float(self.max_airmass.value()), min=1.0024, boolean_constraint=True),
                         MoonIlluminationConstraint(max=float(self.max_li.value()))]
 
-            self.moon_degs = fo.plot_observability(self.ax,site,ra,dec, date=date_str,target_names=self.target_names, constraints=constraints)
+            self.moon_degs = fo.plot_observability(self.ax,site,ra,dec, date=date_str,target_names=self.target_names, constraints=constraints, dark=self.dark_mode)
             self.cid_pick = self.canvas.mpl_connect("pick_event", self.on_pick)
 
             legend = self.ax.get_legend()
