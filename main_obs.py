@@ -12,6 +12,7 @@ from PyQt5.QtGui import QFont, QIcon, QRegExpValidator, QKeySequence, QColor, QP
 import astropy.units as u
 from astroplan import AtNightConstraint, AltitudeConstraint, MoonSeparationConstraint, AirmassConstraint, MoonIlluminationConstraint
 import funcs_obs as fo
+from fc_funcs import create_fc
 import warnings
 warnings.filterwarnings("ignore")
 
@@ -239,9 +240,13 @@ class MainWindow(QMainWindow):
             m.addAction(a)
 
         m2 = self.menuBar().addMenu("Extra")
-        a2 = QAction("Convert coordinates", self)
-        a2.triggered.connect(self.convert_coords)
-        m2.addAction(a2)
+        a20 = QAction("Convert coordinates", self)
+        a20.triggered.connect(self.convert_coords)
+        m2.addAction(a20)
+        a21 = QAction("Create finding chart", self)
+        a21.triggered.connect(self.query_fc)
+        m2.addAction(a21)
+        
 
         m3 = self.menuBar().addMenu("Settings")
         self.theme_action = QAction("Dark theme", self)
@@ -439,6 +444,19 @@ class MainWindow(QMainWindow):
             return
 
         self.canvas.draw_idle()
+
+    def query_fc(self):
+        if self.text_ra.text().strip() != '' and self.text_dec.text().strip() != '':
+            ra = self.text_ra.text().strip()
+            dec = self.text_dec.text().strip()
+            output = create_fc(ra, dec, size=5, filt='r', errorbox=5)
+            if output != 'Success':
+                QMessageBox.warning(self,"Invalid query", f"{output}")
+            
+        else:
+            QMessageBox.warning(self,"Invalid coordinates", f"Please provde valid RA/Dec values!")
+            return
+
 
 
 if __name__ == "__main__":
